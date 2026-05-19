@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>🔮 운세 · MBTI 분석기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 600px;
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 40px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .header h1 {
+    font-size: 32px;
+    background: linear-gradient(135deg, #ffd700, #ff6b9d, #c44ce8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .header p { color: #aab; font-size: 14px; }
+  .step { display: none; }
+  .step.active { display: block; animation: fadeIn 0.4s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .form-group { margin-bottom: 20px; }
+  .birth-row {
+    display: grid;
+    grid-template-columns: 1.4fr auto 1fr auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .birth-input {
+    text-align: center;
+    padding: 14px 8px !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .birth-sep {
+    color: #aab;
+    font-size: 14px;
+    padding: 0 2px;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    color: #ffd700;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  input[type="text"], input[type="date"], select {
+    width: 100%;
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 16px;
+    outline: none;
+    transition: all 0.2s;
+  }
+  input:focus, select:focus {
+    border-color: #ffd700;
+    background: rgba(255, 215, 0, 0.05);
+  }
+  select option {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 8px;
+  }
+  select option:hover, select option:checked {
+    background: #ffd700;
+    color: #1a1a2e;
+  }
+  .question {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .question-text {
+    font-size: 16px;
+    margin-bottom: 16px;
+    color: #fff;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 14px;
+  }
+  .option:hover {
+    background: rgba(255, 215, 0, 0.1);
+    border-color: #ffd700;
+    transform: translateX(4px);
+  }
+  .option.selected {
+    background: rgba(255, 215, 0, 0.2);
+    border-color: #ffd700;
+    color: #ffd700;
+  }
+  .progress {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #ffd700, #ff6b9d);
+    transition: width 0.3s;
+  }
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #ffd700 0%, #ff6b9d 100%);
+    color: #1a1a2e;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255, 215, 0, 0.3); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn.secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+  .result-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .result-card h3 {
+    color: #ffd700;
+    margin-bottom: 12px;
+    font-size: 18px;
+  }
+  .result-card p { line-height: 1.7; color: #ddd; font-size: 15px; }
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .badge {
+    padding: 6px 14px;
+    background: rgba(255, 215, 0, 0.15);
+    border: 1px solid rgba(255, 215, 0, 0.3);
+    border-radius: 20px;
+    font-size: 13px;
+    color: #ffd700;
+  }
+  .mbti-big {
+    font-size: 56px;
+    text-align: center;
+    background: linear-gradient(135deg, #ffd700, #ff6b9d, #c44ce8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 900;
+    letter-spacing: 4px;
+    margin: 16px 0;
+  }
+  .lucky-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .lucky-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 12px;
+    border-radius: 10px;
+    text-align: center;
+  }
+  .lucky-label { font-size: 12px; color: #aab; margin-bottom: 4px; }
+  .lucky-value { font-size: 18px; color: #ffd700; font-weight: 700; }
+  .fortune-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .fortune-item {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 215, 0, 0.15);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .fortune-label {
+    font-size: 13px;
+    color: #ffd700;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .fortune-text {
+    font-size: 13px;
+    color: #ddd;
+    line-height: 1.55;
+  }
+  .month-tip {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 10px;
+    border-left: 3px solid #ffd700;
+  }
+  .month-tip p { font-size: 13px; color: #ddd; margin-bottom: 4px; line-height: 1.6; }
+  .month-tip p:last-child { margin-bottom: 0; }
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .week-day {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .week-today {
+    background: rgba(255, 215, 0, 0.15);
+    border-color: rgba(255, 215, 0, 0.5);
+  }
+  .week-dayname { color: #aab; font-size: 11px; }
+  .week-datenum { color: #fff; font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .week-emoji { font-size: 18px; margin-top: 4px; }
+  .week-score { font-size: 13px; font-weight: 600; margin-top: 4px; }
+  .daily-hero {
+    text-align: center;
+    margin: 12px 0;
+  }
+  .daily-emoji-big { font-size: 36px; }
+  .daily-label-big { font-size: 22px; color: #ffd700; font-weight: 600; margin-top: 6px; }
+  .daily-meta { color: #ddd; margin-top: 8px; font-size: 13px; }
+  .daily-advice {
+    background: rgba(255, 215, 0, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .daily-advice .advice-title { color: #ffd700; font-weight: 600; margin-bottom: 4px; }
+  .celeb-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .celeb-item {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 215, 0, 0.12);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .celeb-name { font-weight: 600; color: #ffd700; font-size: 14px; }
+  .celeb-field { color: #aab; font-size: 12px; margin-top: 2px; }
+  .celeb-empty { color: #aab; font-size: 13px; margin-top: 8px; }
+  .saju-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .saju-pillar {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 14px 8px;
+    text-align: center;
+  }
+  .saju-pillar.day-master {
+    background: rgba(255, 215, 0, 0.12);
+    border-color: #ffd700;
+  }
+  .saju-pillar-label {
+    font-size: 11px;
+    color: #aab;
+    margin-bottom: 8px;
+  }
+  .saju-stem, .saju-branch {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .saju-stem { color: #ff6b9d; }
+  .saju-branch { color: #6bcfff; margin-top: 4px; }
+  .saju-element {
+    font-size: 10px;
+    color: #aab;
+    margin-top: 4px;
+  }
+  .ohaeng-bars { margin-top: 8px; }
+  .ohaeng-bar-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .ohaeng-name { font-size: 14px; font-weight: 600; }
+  .ohaeng-bar-track {
+    height: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .ohaeng-bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.6s ease;
+  }
+  .ohaeng-count {
+    font-size: 13px;
+    color: #ffd700;
+    text-align: right;
+    font-weight: 600;
+  }
+  .day-master-big {
+    font-size: 64px;
+    text-align: center;
+    font-weight: 900;
+    background: linear-gradient(135deg, #ffd700, #ff6b9d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 12px 0 4px;
+  }
+  .day-master-sub {
+    text-align: center;
+    color: #aab;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🔮 운세 · MBTI 분석기</h1>
+    <p>당신의 운명과 성격을 알려드립니다</p>
+  </div>
+
+  <!-- STEP 1: 기본정보 -->
+  <div class="step active" id="step1">
+    <div class="form-group">
+      <label>이름</label>
+      <input type="text" id="name" placeholder="홍길동">
+    </div>
+    <div class="form-group">
+      <label>생년월일</label>
+      <div class="birth-row">
+        <input type="text" id="birthYear" class="birth-input" inputmode="numeric" maxlength="4" placeholder="YYYY" value="1990">
+        <span class="birth-sep">년</span>
+        <input type="text" id="birthMonth" class="birth-input" inputmode="numeric" maxlength="2" placeholder="MM" value="01">
+        <span class="birth-sep">월</span>
+        <input type="text" id="birthDay" class="birth-input" inputmode="numeric" maxlength="2" placeholder="DD" value="01">
+        <span class="birth-sep">일</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>성별</label>
+      <select id="gender">
+        <option value="남">남성</option>
+        <option value="여">여성</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>출생시각 (사주 정확도 향상)</label>
+      <select id="birthHour">
+        <option value="-1">모름 / 비공개</option>
+        <option value="0">자시 (23:30 ~ 01:30)</option>
+        <option value="2">축시 (01:30 ~ 03:30)</option>
+        <option value="4">인시 (03:30 ~ 05:30)</option>
+        <option value="6">묘시 (05:30 ~ 07:30)</option>
+        <option value="8">진시 (07:30 ~ 09:30)</option>
+        <option value="10">사시 (09:30 ~ 11:30)</option>
+        <option value="12" selected>오시 (11:30 ~ 13:30)</option>
+        <option value="14">미시 (13:30 ~ 15:30)</option>
+        <option value="16">신시 (15:30 ~ 17:30)</option>
+        <option value="18">유시 (17:30 ~ 19:30)</option>
+        <option value="20">술시 (19:30 ~ 21:30)</option>
+        <option value="22">해시 (21:30 ~ 23:30)</option>
+      </select>
+    </div>
+    <button class="btn" onclick="goToMBTI()">MBTI 테스트 시작 ✨</button>
+    <button class="btn secondary" onclick="goToFortuneOnly()" style="margin-top: 10px;">🔮 운세만 빠르게 보기 (MBTI 생략)</button>
+  </div>
+
+  <!-- STEP 2: MBTI 질문 -->
+  <div class="step" id="step2">
+    <div class="progress"><div class="progress-bar" id="progressBar" style="width: 0%"></div></div>
+    <div id="questionContainer"></div>
+    <button class="btn" id="nextBtn" onclick="nextQuestion()" disabled>다음</button>
+  </div>
+
+  <!-- STEP 3: 결과 -->
+  <div class="step" id="step3">
+    <div id="resultContainer"></div>
+    <button class="btn secondary" onclick="restart()" style="margin-top: 20px;">🔄 다시 분석하기</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  // E/I (외향/내향) - 4문항
+  { text: "처음 만나는 사람들 모임에 갔을 때 당신은?",
+    a: { text: "먼저 다가가 인사하며 분위기를 만든다", trait: "E" },
+    b: { text: "누가 말을 걸어줄 때까지 조용히 관찰한다", trait: "I" } },
+  { text: "긴 회의가 끝났을 때 당신은?",
+    a: { text: "동료와 카페에서 이야기를 더 나누고 싶다", trait: "E" },
+    b: { text: "빨리 자리로 돌아가 혼자 쉬고 싶다", trait: "I" } },
+  { text: "일주일 동안 누구와도 대화하지 못한다면?",
+    a: { text: "답답하고 견디기 힘들 것 같다", trait: "E" },
+    b: { text: "오히려 평온하고 충전되는 시간일 듯", trait: "I" } },
+  { text: "생각이 가장 잘 정리되는 순간은?",
+    a: { text: "누군가와 대화하며 말하다 보면 정리된다", trait: "E" },
+    b: { text: "혼자 조용히 곱씹을 때 비로소 정리된다", trait: "I" } },
+
+  // S/N (감각/직관) - 4문항
+  { text: "새로 산 가전제품을 사용할 때 당신은?",
+    a: { text: "설명서를 꼼꼼히 읽고 단계대로 따라간다", trait: "S" },
+    b: { text: "일단 켜보고 직감으로 이것저것 눌러본다", trait: "N" } },
+  { text: "사람을 묘사할 때 더 자연스러운 표현은?",
+    a: { text: "키 175cm에 안경 쓰고 IT 회사 다니는 분", trait: "S" },
+    b: { text: "어딘가 사색적이고 호기심 가득한 분위기", trait: "N" } },
+  { text: "박물관에서 작품을 감상할 때 당신은?",
+    a: { text: "설명문을 꼼꼼히 읽고 사실 위주로 본다", trait: "S" },
+    b: { text: "작품이 주는 영감과 분위기에 빠져든다", trait: "N" } },
+  { text: "미래를 떠올릴 때 당신의 머릿속은?",
+    a: { text: "1~2년 내 구체적이고 현실적인 목표", trait: "S" },
+    b: { text: "5~10년 후의 큰 그림과 가능성", trait: "N" } },
+
+  // T/F (사고/감정) - 4문항
+  { text: "친구가 직장에서 부당한 일을 당했다고 호소할 때?",
+    a: { text: "\"그건 이렇게 해결하는 게 맞아\" 해결책 제시", trait: "T" },
+    b: { text: "\"많이 속상했겠다, 어떡해\" 감정을 먼저 공감", trait: "F" } },
+  { text: "예상치 못한 칭찬을 받았을 때 마음속 반응은?",
+    a: { text: "\"근거가 뭘까? 정말 잘한 건가?\" 분석한다", trait: "T" },
+    b: { text: "\"고마워\" 마음이 따뜻해지고 기분이 좋다", trait: "F" } },
+  { text: "후배가 업무에서 실수했을 때 당신의 첫 반응은?",
+    a: { text: "무엇이 잘못됐는지 명확히 짚고 개선책 제시", trait: "T" },
+    b: { text: "우선 마음을 다독이고 부드럽게 알려준다", trait: "F" } },
+  { text: "좋은 리더의 가장 중요한 조건은?",
+    a: { text: "공정한 판단과 분명한 원칙·기준", trait: "T" },
+    b: { text: "구성원에 대한 깊은 이해와 공감 능력", trait: "F" } },
+
+  // J/P (판단/인식) - 4문항
+  { text: "오후 2시 약속이라면 당신은 보통?",
+    a: { text: "1시 50분쯤 도착해서 기다리는 편", trait: "J" },
+    b: { text: "2시 정각 또는 ± 5분 내외 도착", trait: "P" } },
+  { text: "휴가 계획을 세울 때 당신은?",
+    a: { text: "항공·숙소·맛집·동선까지 모두 예약·확정", trait: "J" },
+    b: { text: "항공만 끊고 나머지는 현지에서 즉흥으로", trait: "P" } },
+  { text: "중요한 업무 마감이 다가올 때?",
+    a: { text: "며칠 전에 미리 끝내고 여유 있게 검토", trait: "J" },
+    b: { text: "마감 직전 폭발적 몰입으로 한방에 처리", trait: "P" } },
+  { text: "당신의 책상·바탕화면 상태는?",
+    a: { text: "항상 정돈되어 있고 폴더별로 분류", trait: "J" },
+    b: { text: "어수선해도 필요한 건 다 찾을 수 있다", trait: "P" } }
+];
+
+const cheonGan = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"];
+const jiJi = ["자", "축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"];
+const zodiac = ["원숭이", "닭", "개", "돼지", "쥐", "소", "호랑이", "토끼", "용", "뱀", "말", "양"];
+const ohaeng = {
+  "갑": "목", "을": "목", "병": "화", "정": "화", "무": "토",
+  "기": "토", "경": "금", "신": "금", "임": "수", "계": "수"
+};
+const branchOhaeng = {
+  "자": "수", "축": "토", "인": "목", "묘": "목",
+  "진": "토", "사": "화", "오": "화", "미": "토",
+  "신": "금", "유": "금", "술": "토", "해": "수"
+};
+const ohaengColor = {
+  "목": "#4ade80", "화": "#f87171", "토": "#fbbf24",
+  "금": "#e5e7eb", "수": "#60a5fa"
+};
+const dayMasterDesc = {
+  "갑": "큰 나무처럼 곧고 우직한 본성. 리더십과 추진력을 타고남.",
+  "을": "유연한 풀과 꽃의 기질. 부드럽지만 끈질긴 생명력.",
+  "병": "태양과 같은 밝고 화려한 기운. 어디서든 빛나는 존재감.",
+  "정": "촛불과 같은 따뜻한 빛. 섬세하고 정성스러운 마음.",
+  "무": "큰 산 같은 묵직한 존재감. 신뢰와 포용의 중심.",
+  "기": "비옥한 대지의 기운. 조용히 모두를 키워내는 어머니 같은 품성.",
+  "경": "단단한 금속의 기질. 결단력 있고 의리에 강함.",
+  "신": "보석처럼 정제된 감각. 세련되고 자존심이 강함.",
+  "임": "큰 바다와 강물의 흐름. 지혜롭고 포용력이 넓음.",
+  "계": "맑은 이슬과 샘물. 섬세하고 통찰력 깊은 본성."
+};
+const ohaengTraits = {
+  "목": { 색: "초록", 방위: "동쪽", 성격: "성장과 도전을 추구하는 진취적인 기운" },
+  "화": { 색: "빨강", 방위: "남쪽", 성격: "열정적이고 표현력이 풍부한 화려한 기운" },
+  "토": { 색: "노랑", 방위: "중앙", 성격: "신뢰감 있고 안정적인 포용의 기운" },
+  "금": { 색: "흰색", 방위: "서쪽", 성격: "결단력 있고 원칙을 지키는 강인한 기운" },
+  "수": { 색: "검정", 방위: "북쪽", 성격: "지혜롭고 유연한 통찰의 기운" }
+};
+
+const mbtiDesc = {
+  "INTJ": { name: "전략가", desc: "독립적이고 분석적인 사고로 장기적 비전을 설계하는 타입. 모든 것을 시스템화하려는 경향.", famous: "일론 머스크, 이성계" },
+  "INTP": { name: "논리술사", desc: "끊임없이 '왜?'를 묻는 호기심 천재. 이론과 가능성에 빠져 시간을 잊는 타입.", famous: "아인슈타인, 빌 게이츠" },
+  "ENTJ": { name: "통솔자", desc: "타고난 리더. 목표를 향해 추진력 있게 달려가며 조직을 이끄는 카리스마.", famous: "스티브 잡스, 김유신" },
+  "ENTP": { name: "변론가", desc: "아이디어 폭발 기계. 논쟁을 즐기고 새로운 가능성을 끊임없이 탐색.", famous: "레오나르도 다빈치, 정도전" },
+  "INFJ": { name: "옹호자", desc: "조용하지만 깊은 신념의 소유자. 타인의 마음을 꿰뚫어보는 통찰력.", famous: "마틴 루서 킹, 신사임당" },
+  "INFP": { name: "중재자", desc: "이상주의자 시인. 내면의 가치를 중시하며 진정성 있는 관계를 추구.", famous: "윌리엄 셰익스피어, 윤동주" },
+  "ENFJ": { name: "선도자", desc: "타인의 성장을 돕는 따뜻한 멘토. 카리스마와 공감 능력의 황금 조합.", famous: "오프라 윈프리, 세종대왕" },
+  "ENFP": { name: "활동가", desc: "열정의 폭죽. 사람과 가능성에 빠져 세상을 환하게 만드는 자유로운 영혼.", famous: "로빈 윌리엄스, 이효리" },
+  "ISTJ": { name: "현실주의자", desc: "약속은 무조건 지킨다. 책임감과 신뢰의 끝판왕.", famous: "워런 버핏, 이순신" },
+  "ISFJ": { name: "수호자", desc: "조용히 모두를 챙기는 헌신가. 따뜻한 배려가 몸에 밴 사람.", famous: "테레사 수녀, 김연아" },
+  "ESTJ": { name: "경영자", desc: "체계와 효율의 달인. 조직을 굴러가게 만드는 실용적 추진력.", famous: "헨리 포드, 박정희" },
+  "ESFJ": { name: "집정관", desc: "분위기 메이커이자 관계의 중심. 사람들을 챙기는 따뜻한 리더.", famous: "테일러 스위프트, 유재석" },
+  "ISTP": { name: "장인", desc: "말은 적지만 손은 빠르다. 도구와 메커니즘을 사랑하는 쿨한 해결사.", famous: "클린트 이스트우드, 베어 그릴스" },
+  "ISFP": { name: "모험가", desc: "감성의 예술가. 자유롭게 자신만의 미학을 만들어가는 영혼.", famous: "프리다 칼로, 아이유" },
+  "ESTP": { name: "사업가", desc: "지금 이 순간을 즐기는 행동파. 위기에서 빛나는 임기응변의 달인.", famous: "어니스트 헤밍웨이, 박찬호" },
+  "ESFP": { name: "연예인", desc: "분위기 그 자체. 즉흥성과 사교성의 끝판왕, 인생의 무대 위 주인공.", famous: "엘비스 프레슬리, 박나래" }
+};
+
+let userData = {};
+let mbtiAnswers = [];
+let currentQuestion = 0;
+
+function validateBasicInfo() {
+  const name = document.getElementById('name').value.trim();
+  if (!name) { alert('이름을 입력해주세요'); return false; }
+  userData.name = name;
+  const y = document.getElementById('birthYear').value.trim();
+  const m = document.getElementById('birthMonth').value.trim();
+  const d = document.getElementById('birthDay').value.trim();
+  const yi = parseInt(y, 10), mi = parseInt(m, 10), di = parseInt(d, 10);
+  if (!yi || yi < 1900 || yi > 2100 || !mi || mi < 1 || mi > 12 || !di || di < 1 || di > 31) {
+    alert('생년월일을 올바르게 입력해주세요'); return false;
+  }
+  userData.birthday = `${String(yi).padStart(4,'0')}-${String(mi).padStart(2,'0')}-${String(di).padStart(2,'0')}`;
+  userData.gender = document.getElementById('gender').value;
+  userData.birthHour = parseInt(document.getElementById('birthHour').value, 10);
+  return true;
+}
+
+function goToMBTI() {
+  if (!validateBasicInfo()) return;
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step2').classList.add('active');
+  renderQuestion();
+}
+
+function goToFortuneOnly() {
+  if (!validateBasicInfo()) return;
+  document.getElementById('step1').classList.remove('active');
+  document.getElementById('step3').classList.add('active');
+  showFortuneOnly();
+}
+
+function renderQuestion() {
+  const q = questions[currentQuestion];
+  const progress = (currentQuestion / questions.length) * 100;
+  document.getElementById('progressBar').style.width = progress + '%';
+  document.getElementById('questionContainer').innerHTML = `
+    <div class="question">
+      <div class="question-text">Q${currentQuestion + 1}. ${q.text}</div>
+      <div class="options">
+        <div class="option" onclick="selectOption(this, '${q.a.trait}')">${q.a.text}</div>
+        <div class="option" onclick="selectOption(this, '${q.b.trait}')">${q.b.text}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('nextBtn').disabled = true;
+  document.getElementById('nextBtn').textContent = currentQuestion === questions.length - 1 ? '결과 보기 🔮' : '다음';
+}
+
+function selectOption(el, trait) {
+  document.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  mbtiAnswers[currentQuestion] = trait;
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function nextQuestion() {
+  if (currentQuestion < questions.length - 1) {
+    currentQuestion++;
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function calculateMBTI() {
+  const counts = { E: 0, I: 0, S: 0, N: 0, T: 0, F: 0, J: 0, P: 0 };
+  mbtiAnswers.forEach(t => counts[t]++);
+  return (counts.E >= counts.I ? 'E' : 'I') +
+         (counts.S >= counts.N ? 'S' : 'N') +
+         (counts.T >= counts.F ? 'T' : 'F') +
+         (counts.J >= counts.P ? 'J' : 'P');
+}
+
+function calculateSaju(birthday, birthHour) {
+  const date = new Date(birthday);
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+
+  // 년주 (Year Pillar)
+  const yearStemIdx = ((year - 4) % 10 + 10) % 10;
+  const yearBranchIdx = ((year - 4) % 12 + 12) % 12;
+
+  // 월주 (Month Pillar) - 절기 단순화: 양력 월 기반
+  // 寅(2)월=2월, 卯(3)월=3월, ..., 子(0)월=12월, 丑(1)월=1월
+  const monthBranchIdx = month % 12;
+  // 월간 시작: 갑己년→丙寅, 乙庚→戊寅, 丙辛→庚寅, 丁壬→壬寅, 戊癸→甲寅
+  const yinStemStart = ((yearStemIdx % 5) * 2 + 2) % 10;
+  let monthOffset = monthBranchIdx - 2;
+  if (monthOffset < 0) monthOffset += 12;
+  const monthStemIdx = (yinStemStart + monthOffset) % 10;
+
+  // 일주 (Day Pillar) - 1900-01-01 = 甲戌일 (60갑자 index 10) 기준
+  const refDate = new Date(1900, 0, 1);
+  const diffDays = Math.floor((date - refDate) / (1000 * 60 * 60 * 24));
+  const dayCycleIdx = ((10 + diffDays) % 60 + 60) % 60;
+  const dayStemIdx = dayCycleIdx % 10;
+  const dayBranchIdx = dayCycleIdx % 12;
+
+  // 시주 (Hour Pillar) - birthHour = -1이면 미정(정오 사용)
+  const useHour = birthHour < 0 ? 12 : birthHour;
+  let hourBranchIdx;
+  if (useHour === 23 || useHour === 0) hourBranchIdx = 0;
+  else hourBranchIdx = Math.floor((useHour + 1) / 2);
+  // 시간 천간: 갑己일→甲子시, 乙庚→丙子, 丙辛→戊子, 丁壬→庚子, 戊癸→壬子
+  const hourStemStart = ((dayStemIdx % 5) * 2) % 10;
+  const hourStemIdx = (hourStemStart + hourBranchIdx) % 10;
+
+  return {
+    year: { stem: cheonGan[yearStemIdx], branch: jiJi[yearBranchIdx] },
+    month: { stem: cheonGan[monthStemIdx], branch: jiJi[monthBranchIdx] },
+    day: { stem: cheonGan[dayStemIdx], branch: jiJi[dayBranchIdx] },
+    hour: { stem: cheonGan[hourStemIdx], branch: jiJi[hourBranchIdx] },
+    animal: zodiac[year % 12],
+    dayMaster: cheonGan[dayStemIdx],
+    dayMasterOhaeng: ohaeng[cheonGan[dayStemIdx]],
+    yearOhaeng: ohaeng[cheonGan[yearStemIdx]],
+    yearNum: year, monthNum: month, dayNum: day,
+    hourKnown: birthHour >= 0
+  };
+}
+
+function calculateOhaengDistribution(saju) {
+  const counts = { 목: 0, 화: 0, 토: 0, 금: 0, 수: 0 };
+  const pillars = [saju.year, saju.month, saju.day, saju.hour];
+  pillars.forEach(p => {
+    counts[ohaeng[p.stem]]++;
+    counts[branchOhaeng[p.branch]]++;
+  });
+  return counts;
+}
+
+function getFortune(saju, year) {
+  const yearStemIdx = (year - 4 + 1000) % 10;
+  const yearOhaeng = ohaeng[cheonGan[yearStemIdx]];
+  const myOhaeng = saju.dayMasterOhaeng;
+  const sheng = { "목":"화","화":"토","토":"금","금":"수","수":"목" };
+  const ke    = { "목":"토","토":"수","수":"화","화":"금","금":"목" };
+
+  let relation;
+  if (myOhaeng === yearOhaeng) relation = "비화";
+  else if (sheng[yearOhaeng] === myOhaeng) relation = "인성";
+  else if (sheng[myOhaeng] === yearOhaeng) relation = "식상";
+  else if (ke[myOhaeng] === yearOhaeng) relation = "재성";
+  else relation = "관성";
+
+  const map = {
+    "인성": {
+      label: "인성(印) · 도움받는 해",
+      총운: "주변의 도움과 인정이 따르는 한 해. 학업·자격증·문서 일이 술술 풀리고 윗사람의 후원이 있습니다.",
+      재물: "큰 횡재보다 안정적 수입. 부동산·문서 거래에 길. 단, 보증·과한 투자는 신중하세요.",
+      애정: "어른의 소개나 진중한 인연이 닿는 시기. 기존 관계는 더욱 깊어집니다.",
+      직장: "선배·상사의 신뢰로 좋은 자리에 추천될 수 있음. 자격증·승진 시험에 길합니다.",
+      건강: "스트레스가 적은 한 해. 다만 의욕 저하와 게으름은 경계할 것."
+    },
+    "식상": {
+      label: "식상(食傷) · 표현과 인기의 해",
+      총운: "끼와 표현이 빛나는 해. SNS·발표·창작·언변에서 두각을 드러냅니다. 자유로운 활동이 길합니다.",
+      재물: "재능으로 부수입 발생. 본업 외 사이드 프로젝트가 돈이 됩니다.",
+      애정: "인기 상승. 만남 기회 풍부. 다만 진중함이 부족할 수 있으니 약속은 신중히.",
+      직장: "기획·발표·홍보·디자인 업무에서 인정. 창업·이직도 길합니다.",
+      건강: "에너지 과소비 주의. 충분한 수면과 영양 섭취가 필요합니다."
+    },
+    "재성": {
+      label: "재성(財) · 재물과 결실의 해",
+      총운: "재물과 실리의 해. 결단력 있는 행동이 결실로 이어집니다. 미루던 사업·투자에 호기.",
+      재물: "사업·부동산·투자에 길. 영업 실적 상승. 다만 과욕과 도박성 투자는 금물.",
+      애정: "결혼·약혼 등 관계 진전에 좋은 시기. 미혼은 인연을, 기혼은 가정 안정을 얻습니다.",
+      직장: "성과급·인센티브 기대. 협상에서 우위. 이직 시 연봉 협상 유리.",
+      건강: "과로·스트레스 주의. 위·소화기 관리에 신경 쓰세요."
+    },
+    "관성": {
+      label: "관성(官) · 도전과 시험의 해",
+      총운: "도전과 시험의 해. 책임이 무거워지나 견디면 한 단계 성장합니다. 명예·승진 운이 함께 합니다.",
+      재물: "지출 증가. 비상금·보험을 점검할 시기. 큰 투자는 보류가 안전합니다.",
+      애정: "충돌·오해 발생 가능. 인내와 배려가 필요한 시기. 결혼은 시기를 잘 보세요.",
+      직장: "책임감 큰 자리 부여. 승진·국가시험·자격에 길. 압박이 크나 결과는 좋습니다.",
+      건강: "면역력 저하 주의. 정기 검진 권장. 무리한 일정은 피하세요."
+    },
+    "비화": {
+      label: "비화(比劫) · 협력과 경쟁의 해",
+      총운: "동료·친구와 함께 움직이는 해. 협업과 네트워킹이 큰 자산이 됩니다. 다만 경쟁자도 함께 늘어납니다.",
+      재물: "동업·공동투자에 길흉 공존. 계약서와 금전 약속은 꼼꼼히. 형제·친구와의 금전 거래 주의.",
+      애정: "친구가 연인으로 발전 가능. 기혼은 삼각관계·구설 조심.",
+      직장: "경쟁자 출현. 그러나 함께 성장하는 동료도 만남. 팀워크가 중요한 한 해.",
+      건강: "체력은 좋으나 무리는 금물. 사고·부상 주의."
+    }
+  };
+
+  const monthBranches = ["축","인","묘","진","사","오","미","신","유","술","해","자"];
+  const goodMonths = [], cautionMonths = [];
+  for (let m = 0; m < 12; m++) {
+    const mO = branchOhaeng[monthBranches[m]];
+    if (sheng[mO] === myOhaeng || mO === myOhaeng) goodMonths.push(m + 1);
+    if (ke[mO] === myOhaeng) cautionMonths.push(m + 1);
+  }
+
+  return { year, yearOhaeng, myOhaeng, relation, goodMonths, cautionMonths, ...map[relation] };
+}
+
+function getDayPillarForDate(date) {
+  const refDate = new Date(1900, 0, 1);
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.floor((d - refDate) / (1000 * 60 * 60 * 24));
+  const dayCycleIdx = ((10 + diffDays) % 60 + 60) % 60;
+  const dayStemIdx = dayCycleIdx % 10;
+  const dayBranchIdx = dayCycleIdx % 12;
+  return {
+    stem: cheonGan[dayStemIdx],
+    branch: jiJi[dayBranchIdx],
+    stemOhaeng: ohaeng[cheonGan[dayStemIdx]]
+  };
+}
+
+function getOhaengRelation(myOhaeng, otherOhaeng) {
+  const sheng = { "목":"화","화":"토","토":"금","금":"수","수":"목" };
+  const ke    = { "목":"토","토":"수","수":"화","화":"금","금":"목" };
+  if (myOhaeng === otherOhaeng) return "비화";
+  if (sheng[otherOhaeng] === myOhaeng) return "인성";
+  if (sheng[myOhaeng] === otherOhaeng) return "식상";
+  if (ke[otherOhaeng] === myOhaeng) return "재성";
+  return "관성";
+}
+
+const dailyRelationMap = {
+  "비화": { emoji: "🤝", label: "협력의 날", score: 68, advice: "동료·친구와의 협업이 길합니다. 단독 결정보다 의견 교환을 우선하세요." },
+  "인성": { emoji: "📚", label: "배움·문서의 날", score: 82, advice: "공부·자격증·계약서·서류 처리에 길. 윗사람 조언을 들으면 일이 풀립니다." },
+  "식상": { emoji: "💡", label: "표현·창작의 날", score: 78, advice: "발표·SNS·아이디어 회의에 길. 끼와 재능을 펼치기 좋은 날입니다." },
+  "재성": { emoji: "💰", label: "재물의 날", score: 85, advice: "영업·협상·금전 거래에 길. 미루던 결단을 내리기 좋습니다." },
+  "관성": { emoji: "⚖️", label: "도전·시험의 날", score: 62, advice: "시험·면접·중요 발표에는 길하나 컨디션 관리가 핵심. 무리한 일정은 피하세요." }
+};
+
+function getDailyFortune(saju, date) {
+  const dp = getDayPillarForDate(date);
+  const relation = getOhaengRelation(saju.dayMasterOhaeng, dp.stemOhaeng);
+  const info = dailyRelationMap[relation];
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const weekdayKo = ['일','월','화','수','목','금','토'][date.getDay()];
+  return {
+    date,
+    ymd: `${yyyy}.${mm}.${dd} (${weekdayKo})`,
+    stem: dp.stem,
+    branch: dp.branch,
+    dayOhaeng: dp.stemOhaeng,
+    relation,
+    ...info
+  };
+}
+
+function getWeeklyFortune(saju, baseDate) {
+  const day = baseDate.getDay();
+  const offsetToMonday = day === 0 ? -6 : 1 - day;
+  const monday = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetToMonday);
+  const dayNames = ['월','화','수','목','금','토','일'];
+  const weekDays = [];
+  let totalScore = 0;
+  let best = null, worst = null;
+  const todayKey = baseDate.toDateString();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const f = getDailyFortune(saju, d);
+    const entry = { ...f, dayName: dayNames[i], dateNum: d.getDate(), isToday: d.toDateString() === todayKey };
+    weekDays.push(entry);
+    totalScore += f.score;
+    if (!best || f.score > best.score) best = entry;
+    if (!worst || f.score < worst.score) worst = entry;
+  }
+  const sunday = weekDays[6].date;
+  const fmt = dt => `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`;
+  return {
+    range: `${fmt(monday)} ~ ${fmt(sunday)}`,
+    weekDays,
+    avgScore: Math.round(totalScore / 7),
+    best,
+    worst
+  };
+}
+
+function buildDailyCardHTML(saju) {
+  const daily = getDailyFortune(saju, new Date());
+  const dmColor = ohaengColor[saju.dayMasterOhaeng];
+  const dOColor = ohaengColor[daily.dayOhaeng];
+  return `
+    <div class="result-card">
+      <h3>📅 오늘의 운세</h3>
+      <p style="color:#aab; font-size:13px;">${daily.ymd}</p>
+      <div class="daily-hero">
+        <div class="daily-emoji-big">${daily.emoji}</div>
+        <div class="daily-label-big">${daily.label}</div>
+        <div class="daily-meta">
+          일진 <strong style="color:${dOColor}">${daily.stem}${daily.branch}</strong>일 ·
+          일주오행 <strong style="color:${dOColor}">${daily.dayOhaeng}</strong> →
+          나의 일간 <strong style="color:${dmColor}">${saju.dayMaster}(${saju.dayMasterOhaeng})</strong>와
+          <strong style="color:#ffd700">${daily.relation}</strong> 관계
+        </div>
+      </div>
+      <div class="daily-advice">
+        <p class="advice-title">💡 오늘의 조언</p>
+        <p>${daily.advice}</p>
+      </div>
+    </div>
+  `;
+}
+
+function buildWeeklyCardHTML(saju) {
+  const weekly = getWeeklyFortune(saju, new Date());
+  const scoreColor = s => s >= 80 ? '#7ee787' : s >= 70 ? '#ffd700' : s >= 65 ? '#ffa657' : '#ff7b72';
+  return `
+    <div class="result-card">
+      <h3>📆 이번주 운세</h3>
+      <p style="color:#aab; font-size:13px;">${weekly.range}</p>
+      <div class="week-grid">
+        ${weekly.weekDays.map(d => `
+          <div class="week-day ${d.isToday ? 'week-today' : ''}">
+            <div class="week-dayname">${d.dayName}</div>
+            <div class="week-datenum">${d.dateNum}</div>
+            <div class="week-emoji">${d.emoji}</div>
+            <div class="week-score" style="color:${scoreColor(d.score)}">${d.score}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="margin-top: 14px; color:#ddd; font-size:14px;">
+        <p>🌟 <strong style="color:#7ee787;">최고의 날</strong>: ${weekly.best.dayName}요일 (${weekly.best.dateNum}일) — ${weekly.best.label}</p>
+        <p style="margin-top:4px;">⚠️ <strong style="color:#ffa657;">조심할 날</strong>: ${weekly.worst.dayName}요일 (${weekly.worst.dateNum}일) — ${weekly.worst.label}</p>
+        <p style="margin-top:10px;">주간 평균 운세 점수: <strong style="color:#ffd700; font-size:16px;">${weekly.avgScore}점</strong></p>
+      </div>
+    </div>
+  `;
+}
+
+function getLucky(ohaengType, mbti) {
+  const numbers = { "목": [3, 8], "화": [2, 7], "토": [5, 10], "금": [4, 9], "수": [1, 6] };
+  const directions = { "목": "동쪽", "화": "남쪽", "토": "중앙", "금": "서쪽", "수": "북쪽" };
+  const colors = { "목": "초록·청색", "화": "빨강·주황", "토": "노랑·갈색", "금": "흰색·금색", "수": "검정·남색" };
+  const items = ["나무 액세서리", "캔들·향초", "도자기·세라믹", "금속 시계·반지", "수정·크리스털"];
+  const itemMap = { "목": items[0], "화": items[1], "토": items[2], "금": items[3], "수": items[4] };
+  return {
+    숫자: numbers[ohaengType].join(", "),
+    방위: directions[ohaengType],
+    색상: colors[ohaengType],
+    아이템: itemMap[ohaengType]
+  };
+}
+
+const celebrities = [
+  { name: 'BTS RM (김남준)', birthday: '1994-09-12', field: '🎤 K-POP' },
+  { name: 'BTS 진 (김석진)', birthday: '1992-12-04', field: '🎤 K-POP' },
+  { name: 'BTS 슈가 (민윤기)', birthday: '1993-03-09', field: '🎤 K-POP' },
+  { name: 'BTS 제이홉 (정호석)', birthday: '1994-02-18', field: '🎤 K-POP' },
+  { name: 'BTS 지민 (박지민)', birthday: '1995-10-13', field: '🎤 K-POP' },
+  { name: 'BTS 뷔 (김태형)', birthday: '1995-12-30', field: '🎤 K-POP' },
+  { name: 'BTS 정국 (전정국)', birthday: '1997-09-01', field: '🎤 K-POP' },
+  { name: 'IU 아이유 (이지은)', birthday: '1993-05-16', field: '🎤 K-POP' },
+  { name: 'BLACKPINK 지수', birthday: '1995-01-03', field: '🎤 K-POP' },
+  { name: 'BLACKPINK 제니', birthday: '1996-01-16', field: '🎤 K-POP' },
+  { name: 'BLACKPINK 로제', birthday: '1997-02-11', field: '🎤 K-POP' },
+  { name: 'BLACKPINK 리사', birthday: '1997-03-27', field: '🎤 K-POP' },
+  { name: '임영웅', birthday: '1991-06-16', field: '🎤 가수' },
+  { name: '비 (정지훈)', birthday: '1982-06-25', field: '🎤 가수' },
+  { name: '싸이 (박재상)', birthday: '1977-12-31', field: '🎤 가수' },
+  { name: '보아 (권보아)', birthday: '1986-11-05', field: '🎤 K-POP' },
+  { name: '송혜교', birthday: '1981-11-22', field: '🎬 배우' },
+  { name: '송중기', birthday: '1985-09-19', field: '🎬 배우' },
+  { name: '현빈', birthday: '1982-09-25', field: '🎬 배우' },
+  { name: '공유', birthday: '1979-07-10', field: '🎬 배우' },
+  { name: '이병헌', birthday: '1970-07-12', field: '🎬 배우' },
+  { name: '김태희', birthday: '1980-03-29', field: '🎬 배우' },
+  { name: '전지현', birthday: '1981-10-30', field: '🎬 배우' },
+  { name: '박서준', birthday: '1988-12-16', field: '🎬 배우' },
+  { name: '박보검', birthday: '1993-06-16', field: '🎬 배우' },
+  { name: '김수현', birthday: '1988-02-16', field: '🎬 배우' },
+  { name: '손예진', birthday: '1982-01-11', field: '🎬 배우' },
+  { name: '이민호', birthday: '1987-06-22', field: '🎬 배우' },
+  { name: '이정재', birthday: '1972-12-15', field: '🎬 배우' },
+  { name: '정우성', birthday: '1973-04-22', field: '🎬 배우' },
+  { name: '손흥민', birthday: '1992-07-08', field: '⚽ 스포츠' },
+  { name: '김연아', birthday: '1990-09-05', field: '⛸️ 스포츠' },
+  { name: '박지성', birthday: '1981-02-25', field: '⚽ 스포츠' },
+  { name: '류현진', birthday: '1987-03-25', field: '⚾ 스포츠' },
+  { name: '박찬호', birthday: '1973-06-29', field: '⚾ 스포츠' },
+  { name: '유재석', birthday: '1972-08-14', field: '🎭 방송' },
+  { name: '강호동', birthday: '1970-10-08', field: '🎭 방송' },
+  { name: '이효리', birthday: '1979-05-10', field: '🎤 방송' },
+  { name: '세종대왕', birthday: '1397-05-15', field: '📜 역사' },
+  { name: '이순신 장군', birthday: '1545-04-28', field: '📜 역사' },
+  { name: '안중근 의사', birthday: '1879-09-02', field: '📜 역사' }
+];
+
+function findSameDayMasterCelebs(saju) {
+  return celebrities
+    .map(c => {
+      const cs = calculateSaju(c.birthday, -1);
+      return { ...c, dayMaster: cs.dayMaster };
+    })
+    .filter(c => c.dayMaster === saju.dayMaster);
+}
+
+function buildCelebCardHTML(saju) {
+  const list = findSameDayMasterCelebs(saju);
+  const dmColor = ohaengColor[saju.dayMasterOhaeng];
+  if (list.length === 0) {
+    return `
+      <div class="result-card">
+        <h3>⭐ 나와 같은 일간을 가진 인물</h3>
+        <p class="celeb-empty">참고 데이터(약 ${celebrities.length}명) 중에는 같은 일간(<strong style="color:${dmColor}">${saju.dayMaster}</strong>)을 가진 인물이 없습니다.</p>
+      </div>
+    `;
+  }
+  return `
+    <div class="result-card">
+      <h3>⭐ 나와 같은 일간을 가진 인물</h3>
+      <p style="color:#ddd; font-size:14px;">
+        일간 <strong style="color:${dmColor}">${saju.dayMaster}(${saju.dayMasterOhaeng})</strong>이 같은 사람들은 본질적 기질이 비슷합니다.
+      </p>
+      <div class="celeb-grid">
+        ${list.map(c => `
+          <div class="celeb-item">
+            <div class="celeb-name">${c.name}</div>
+            <div class="celeb-field">${c.field}</div>
+          </div>
+        `).join('')}
+      </div>
+      <p style="margin-top:12px; color:#aab; font-size:12px;">※ 참고용 — 일간이 같다고 인생 흐름이 모두 같진 않습니다. 정확한 사주는 만세력에서 확인하세요.</p>
+    </div>
+  `;
+}
+
+function showResult() {
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('step2').classList.remove('active');
+  document.getElementById('step3').classList.add('active');
+
+  const mbti = calculateMBTI();
+  const saju = calculateSaju(userData.birthday, userData.birthHour);
+  const mbtiInfo = mbtiDesc[mbti];
+  const ohaengInfo = ohaengTraits[saju.dayMasterOhaeng];
+  const currentYear = new Date().getFullYear();
+  const fortune = getFortune(saju, currentYear);
+  const lucky = getLucky(saju.dayMasterOhaeng, mbti);
+  const ohaengDist = calculateOhaengDistribution(saju);
+  const total = 8;
+
+  const pillarHTML = (label, p, isDay) => `
+    <div class="saju-pillar ${isDay ? 'day-master' : ''}">
+      <div class="saju-pillar-label">${label}</div>
+      <div class="saju-stem">${p.stem}</div>
+      <div class="saju-branch">${p.branch}</div>
+      <div class="saju-element">${ohaeng[p.stem]}·${branchOhaeng[p.branch]}</div>
+    </div>
+  `;
+
+  const ohaengBarsHTML = ["목", "화", "토", "금", "수"].map(o => {
+    const count = ohaengDist[o];
+    const pct = (count / total) * 100;
+    return `
+      <div class="ohaeng-bar-row">
+        <div class="ohaeng-name" style="color:${ohaengColor[o]}">${o}</div>
+        <div class="ohaeng-bar-track">
+          <div class="ohaeng-bar-fill" style="width:${pct}%; background:${ohaengColor[o]}"></div>
+        </div>
+        <div class="ohaeng-count">${count}/8</div>
+      </div>
+    `;
+  }).join('');
+
+  // 오행 강약 진단
+  const sortedOhaeng = Object.entries(ohaengDist).sort((a,b) => b[1] - a[1]);
+  const strongest = sortedOhaeng[0];
+  const weakest = sortedOhaeng[4];
+  const balanceComment = strongest[1] >= 4
+    ? `<strong style="color:${ohaengColor[strongest[0]]}">${strongest[0]}</strong> 기운이 강하게 집중된 사주입니다. 해당 기질이 두드러집니다.`
+    : weakest[1] === 0
+      ? `<strong style="color:${ohaengColor[weakest[0]]}">${weakest[0]}</strong> 기운이 부족합니다. 행운의 아이템·색상으로 보완하면 좋습니다.`
+      : `오행이 비교적 균형 잡힌 사주입니다. 안정적인 흐름.`;
+
+  document.getElementById('resultContainer').innerHTML = `
+    <div class="result-card">
+      <h3>✨ ${userData.name}님의 분석 결과</h3>
+      <p>${saju.yearNum}년 ${saju.monthNum}월 ${saju.dayNum}일생, ${saju.animal}띠 ${userData.gender}성</p>
+      <div class="badge-row">
+        <span class="badge">${saju.year.stem}${saju.year.branch}년생</span>
+        <span class="badge">${saju.animal}띠</span>
+        <span class="badge">일간 오행: ${saju.dayMasterOhaeng}(${ohaengInfo.색})</span>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>📜 사주팔자 (四柱八字)</h3>
+      <div class="saju-grid">
+        ${pillarHTML('시주', saju.hour, false)}
+        ${pillarHTML('일주', saju.day, true)}
+        ${pillarHTML('월주', saju.month, false)}
+        ${pillarHTML('년주', saju.year, false)}
+      </div>
+      <p style="font-size:12px; color:#aab; text-align:center;">
+        ${saju.hourKnown ? '' : '※ 출생시각 미입력 — 시주는 참고용(오시 기준)'}
+      </p>
+    </div>
+
+    <div class="result-card">
+      <h3>👑 일간 (당신의 본질)</h3>
+      <div class="day-master-big">${saju.dayMaster}(${saju.dayMasterOhaeng})</div>
+      <div class="day-master-sub">사주의 중심이자 '나' 자체를 나타냅니다</div>
+      <p>${dayMasterDesc[saju.dayMaster]}</p>
+    </div>
+
+    ${buildCelebCardHTML(saju)}
+
+    <div class="result-card">
+      <h3>⚖️ 오행 분포</h3>
+      <div class="ohaeng-bars">${ohaengBarsHTML}</div>
+      <p style="margin-top:12px; color:#ddd; font-size:14px;">${balanceComment}</p>
+    </div>
+
+    <div class="result-card">
+      <h3>🧠 MBTI 분석</h3>
+      <div class="mbti-big">${mbti}</div>
+      <p style="text-align:center; color:#ffd700; font-size:18px; font-weight:600; margin-bottom:12px;">${mbtiInfo.name}</p>
+      <p>${mbtiInfo.desc}</p>
+      <p style="margin-top:12px; color:#aab; font-size:13px;">📌 같은 유형: ${mbtiInfo.famous}</p>
+    </div>
+
+    <div class="result-card">
+      <h3>🌟 사주 오행 분석</h3>
+      <p><strong style="color:${ohaengColor[saju.dayMasterOhaeng]};">${saju.dayMasterOhaeng}(${ohaengInfo.색}) 기운</strong> · ${ohaengInfo.방위} 방위</p>
+      <p style="margin-top:8px;">${ohaengInfo.성격}</p>
+    </div>
+
+    ${buildDailyCardHTML(saju)}
+
+    ${buildWeeklyCardHTML(saju)}
+
+    <div class="result-card">
+      <h3>🔮 ${fortune.year}년 운세 — ${fortune.label}</h3>
+      <div class="badge-row">
+        <span class="badge">세운 오행: <strong style="color:${ohaengColor[fortune.yearOhaeng]}">${fortune.yearOhaeng}</strong></span>
+        <span class="badge">나의 일간: <strong style="color:${ohaengColor[fortune.myOhaeng]}">${fortune.myOhaeng}</strong></span>
+      </div>
+      <p style="margin-top:8px; color:#ffd700; font-weight:600;">📜 총운</p>
+      <p>${fortune.총운}</p>
+      <div class="fortune-grid">
+        <div class="fortune-item"><div class="fortune-label">💰 재물운</div><div class="fortune-text">${fortune.재물}</div></div>
+        <div class="fortune-item"><div class="fortune-label">💕 애정운</div><div class="fortune-text">${fortune.애정}</div></div>
+        <div class="fortune-item"><div class="fortune-label">💼 직장·사업운</div><div class="fortune-text">${fortune.직장}</div></div>
+        <div class="fortune-item"><div class="fortune-label">🏥 건강운</div><div class="fortune-text">${fortune.건강}</div></div>
+      </div>
+      <div class="month-tip">
+        <p>🌱 <strong style="color:#7ee787;">좋은 달</strong>: ${fortune.goodMonths.length ? fortune.goodMonths.map(m => m+'월').join(' · ') : '특별히 두드러진 길월 없음 — 꾸준한 페이스 유지'}</p>
+        <p>⚠️ <strong style="color:#ffa657;">주의할 달</strong>: ${fortune.cautionMonths.length ? fortune.cautionMonths.map(m => m+'월').join(' · ') : '큰 흉월 없음'}</p>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>🍀 행운의 요소</h3>
+      <div class="lucky-grid">
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 숫자</div>
+          <div class="lucky-value">${lucky.숫자}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 방위</div>
+          <div class="lucky-value">${lucky.방위}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 색상</div>
+          <div class="lucky-value">${lucky.색상}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 아이템</div>
+          <div class="lucky-value" style="font-size:14px;">${lucky.아이템}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>💫 종합 코멘트</h3>
+      <p><strong>${mbtiInfo.name}</strong> 성향에 <strong style="color:${ohaengColor[saju.dayMasterOhaeng]}">${saju.dayMasterOhaeng}(${ohaengInfo.색}) 기운</strong>이 더해진 당신은, ${ohaengInfo.성격.replace(' 기운', '')}을 바탕으로 ${mbtiInfo.desc.split('.')[0]}하는 사람입니다. ${userData.name}님, 올해는 본연의 강점을 더욱 살리는 한 해가 될 것입니다.</p>
+    </div>
+  `;
+}
+
+function showFortuneOnly() {
+  const saju = calculateSaju(userData.birthday, userData.birthHour);
+  const ohaengInfo = ohaengTraits[saju.dayMasterOhaeng];
+  const currentYear = new Date().getFullYear();
+  const fortune = getFortune(saju, currentYear);
+  const lucky = getLucky(saju.dayMasterOhaeng, null);
+  const ohaengDist = calculateOhaengDistribution(saju);
+  const total = 8;
+
+  const pillarHTML = (label, p, isDay) => `
+    <div class="saju-pillar ${isDay ? 'day-master' : ''}">
+      <div class="saju-pillar-label">${label}</div>
+      <div class="saju-stem">${p.stem}</div>
+      <div class="saju-branch">${p.branch}</div>
+      <div class="saju-element">${ohaeng[p.stem]}·${branchOhaeng[p.branch]}</div>
+    </div>
+  `;
+
+  const ohaengBarsHTML = ["목", "화", "토", "금", "수"].map(o => {
+    const count = ohaengDist[o];
+    const pct = (count / total) * 100;
+    return `
+      <div class="ohaeng-bar-row">
+        <div class="ohaeng-name" style="color:${ohaengColor[o]}">${o}</div>
+        <div class="ohaeng-bar-track">
+          <div class="ohaeng-bar-fill" style="width:${pct}%; background:${ohaengColor[o]}"></div>
+        </div>
+        <div class="ohaeng-count">${count}/8</div>
+      </div>
+    `;
+  }).join('');
+
+  const sortedOhaeng = Object.entries(ohaengDist).sort((a,b) => b[1] - a[1]);
+  const strongest = sortedOhaeng[0];
+  const weakest = sortedOhaeng[4];
+  const balanceComment = strongest[1] >= 4
+    ? `<strong style="color:${ohaengColor[strongest[0]]}">${strongest[0]}</strong> 기운이 강하게 집중된 사주입니다. 해당 기질이 두드러집니다.`
+    : weakest[1] === 0
+      ? `<strong style="color:${ohaengColor[weakest[0]]}">${weakest[0]}</strong> 기운이 부족합니다. 행운의 아이템·색상으로 보완하면 좋습니다.`
+      : `오행이 비교적 균형 잡힌 사주입니다. 안정적인 흐름.`;
+
+  document.getElementById('resultContainer').innerHTML = `
+    <div class="result-card">
+      <h3>✨ ${userData.name}님의 운세</h3>
+      <p>${saju.yearNum}년 ${saju.monthNum}월 ${saju.dayNum}일생, ${saju.animal}띠 ${userData.gender}성</p>
+      <div class="badge-row">
+        <span class="badge">${saju.year.stem}${saju.year.branch}년생</span>
+        <span class="badge">${saju.animal}띠</span>
+        <span class="badge">일간 오행: ${saju.dayMasterOhaeng}(${ohaengInfo.색})</span>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>📜 사주팔자 (四柱八字)</h3>
+      <div class="saju-grid">
+        ${pillarHTML('시주', saju.hour, false)}
+        ${pillarHTML('일주', saju.day, true)}
+        ${pillarHTML('월주', saju.month, false)}
+        ${pillarHTML('년주', saju.year, false)}
+      </div>
+      <p style="font-size:12px; color:#aab; text-align:center;">
+        ${saju.hourKnown ? '' : '※ 출생시각 미입력 — 시주는 참고용(오시 기준)'}
+      </p>
+    </div>
+
+    <div class="result-card">
+      <h3>👑 일간 (당신의 본질)</h3>
+      <div class="day-master-big">${saju.dayMaster}(${saju.dayMasterOhaeng})</div>
+      <div class="day-master-sub">사주의 중심이자 '나' 자체를 나타냅니다</div>
+      <p>${dayMasterDesc[saju.dayMaster]}</p>
+    </div>
+
+    ${buildCelebCardHTML(saju)}
+
+    <div class="result-card">
+      <h3>⚖️ 오행 분포</h3>
+      <div class="ohaeng-bars">${ohaengBarsHTML}</div>
+      <p style="margin-top:12px; color:#ddd; font-size:14px;">${balanceComment}</p>
+    </div>
+
+    <div class="result-card">
+      <h3>🌟 사주 오행 분석</h3>
+      <p><strong style="color:${ohaengColor[saju.dayMasterOhaeng]};">${saju.dayMasterOhaeng}(${ohaengInfo.색}) 기운</strong> · ${ohaengInfo.방위} 방위</p>
+      <p style="margin-top:8px;">${ohaengInfo.성격}</p>
+    </div>
+
+    ${buildDailyCardHTML(saju)}
+
+    ${buildWeeklyCardHTML(saju)}
+
+    <div class="result-card">
+      <h3>🔮 ${fortune.year}년 운세 — ${fortune.label}</h3>
+      <div class="badge-row">
+        <span class="badge">세운 오행: <strong style="color:${ohaengColor[fortune.yearOhaeng]}">${fortune.yearOhaeng}</strong></span>
+        <span class="badge">나의 일간: <strong style="color:${ohaengColor[fortune.myOhaeng]}">${fortune.myOhaeng}</strong></span>
+      </div>
+      <p style="margin-top:8px; color:#ffd700; font-weight:600;">📜 총운</p>
+      <p>${fortune.총운}</p>
+      <div class="fortune-grid">
+        <div class="fortune-item"><div class="fortune-label">💰 재물운</div><div class="fortune-text">${fortune.재물}</div></div>
+        <div class="fortune-item"><div class="fortune-label">💕 애정운</div><div class="fortune-text">${fortune.애정}</div></div>
+        <div class="fortune-item"><div class="fortune-label">💼 직장·사업운</div><div class="fortune-text">${fortune.직장}</div></div>
+        <div class="fortune-item"><div class="fortune-label">🏥 건강운</div><div class="fortune-text">${fortune.건강}</div></div>
+      </div>
+      <div class="month-tip">
+        <p>🌱 <strong style="color:#7ee787;">좋은 달</strong>: ${fortune.goodMonths.length ? fortune.goodMonths.map(m => m+'월').join(' · ') : '특별히 두드러진 길월 없음 — 꾸준한 페이스 유지'}</p>
+        <p>⚠️ <strong style="color:#ffa657;">주의할 달</strong>: ${fortune.cautionMonths.length ? fortune.cautionMonths.map(m => m+'월').join(' · ') : '큰 흉월 없음'}</p>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <h3>🍀 행운의 요소</h3>
+      <div class="lucky-grid">
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 숫자</div>
+          <div class="lucky-value">${lucky.숫자}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 방위</div>
+          <div class="lucky-value">${lucky.방위}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 색상</div>
+          <div class="lucky-value">${lucky.색상}</div>
+        </div>
+        <div class="lucky-item">
+          <div class="lucky-label">행운의 아이템</div>
+          <div class="lucky-value" style="font-size:14px;">${lucky.아이템}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function restart() {
+  currentQuestion = 0;
+  mbtiAnswers = [];
+  userData = {};
+  document.getElementById('step3').classList.remove('active');
+  document.getElementById('step1').classList.add('active');
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('name').value = '';
+  document.getElementById('birthYear').value = '1990';
+  document.getElementById('birthMonth').value = '01';
+  document.getElementById('birthDay').value = '01';
+}
+
+(function setupBirthInputs() {
+  const yearEl = document.getElementById('birthYear');
+  const monthEl = document.getElementById('birthMonth');
+  const dayEl = document.getElementById('birthDay');
+  function sanitize(el, max, nextEl) {
+    el.addEventListener('input', () => {
+      const cleaned = el.value.replace(/\D/g, '').slice(0, max);
+      if (el.value !== cleaned) el.value = cleaned;
+      if (nextEl && cleaned.length === max) nextEl.focus();
+    });
+    el.addEventListener('focus', () => el.select());
+  }
+  sanitize(yearEl, 4, monthEl);
+  sanitize(monthEl, 2, dayEl);
+  sanitize(dayEl, 2, null);
+})();
+</script>
+</body>
+</html>
